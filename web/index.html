@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#15161f" />
+    <title>Пульт для Android TV</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <div id="shell">
+      <header>
+        <button id="device" aria-label="Подключение к телевизору">
+          <span class="screen" data-icon="tv-minimal"></span>
+          <span
+            ><strong id="name">Пульт</strong><small id="status" role="status">Нет подключения</small></span
+          >
+          <i data-icon="chevron-down"></i>
+        </button>
+        <button id="install" aria-label="Установить пульт" data-icon="download"></button>
+      </header>
+      <main>
+        <section id="remote">
+          <div class="directions">
+            <div class="pad">
+              <button data-key="DPAD_UP" aria-label="Вверх" data-icon="chevron-up"></button>
+              <button data-key="DPAD_LEFT" aria-label="Влево" data-icon="chevron-left"></button>
+              <button data-key="DPAD_CENTER" aria-label="ОК">OK</button>
+              <button data-key="DPAD_RIGHT" aria-label="Вправо" data-icon="chevron-right"></button>
+              <button data-key="DPAD_DOWN" aria-label="Вниз" data-icon="chevron-down"></button>
+            </div>
+            <div class="keys">
+              <button data-key="BACK" aria-label="Назад" data-icon="undo-2"></button>
+              <button data-key="HOME" aria-label="Домой" data-icon="house"></button>
+              <button data-key="MENU" aria-label="Меню" data-icon="menu"></button>
+            </div>
+          </div>
+          <div class="sound">
+            <div class="volume">
+              <button data-command="volume/toggle" aria-label="Выключить звук" data-icon="volume-2"></button>
+              <button data-command="volume/down" aria-label="Тише" data-icon="minus"></button>
+              <input type="range" id="level" aria-label="Громкость" min="0" max="15" value="0" />
+              <button data-command="volume/up" aria-label="Громче" data-icon="plus"></button>
+              <output id="volumeValue" for="level">—</output>
+            </div>
+            <div class="player">
+              <div class="track">
+                <i data-icon="list-music"></i>
+                <div><strong id="title">Воспроизведение</strong><small id="artist"></small></div>
+                <button data-command="media/stop" data-icon="square" aria-label="Стоп"></button>
+              </div>
+              <div id="progress" hidden>
+                <small id="position"></small
+                ><input type="range" aria-label="Перемотка" id="seek" min="0" step="1000" /><small
+                  id="duration"
+                ></small>
+              </div>
+              <div class="transport">
+                <button data-command="media/previous" aria-label="Предыдущий" data-icon="skip-back"></button>
+                <button data-command="media/play" aria-label="Воспроизвести" data-icon="play"></button>
+                <button data-command="media/toggle" aria-label="Воспроизвести или приостановить">
+                  <i data-icon="play"></i><i data-icon="pause"></i>
+                </button>
+                <button data-command="media/pause" aria-label="Пауза" data-icon="pause"></button>
+                <button data-command="media/next" aria-label="Следующий" data-icon="skip-forward"></button>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section id="apps" hidden>
+          <h1>Приложения</h1>
+          <input id="filter" type="search" placeholder="Поиск по названию" aria-label="Поиск приложений" />
+          <div id="list"></div>
+        </section>
+        <section id="text" hidden>
+          <h1>Клавиатура</h1>
+          <p>Выберите поле на телевизоре. Новый текст заменит его содержимое.</p>
+          <form id="typing">
+            <textarea
+              id="message"
+              rows="5"
+              placeholder="Введите текст"
+              aria-label="Текст для телевизора"
+              required
+            ></textarea>
+            <button class="primary">Отправить текст</button>
+            <button id="erase" type="button" class="secondary">Очистить поле на ТВ</button>
+          </form>
+        </section>
+        <section id="send" hidden>
+          <h1>Открыть на ТВ</h1>
+          <form id="intent">
+            <label
+              >Ссылка или URI<input name="data" placeholder="https://" inputmode="url" autocomplete="off"
+            /></label>
+            <label
+              >Приложение<select id="target" name="pkg">
+                <option value="">Выбирает Android</option>
+              </select></label
+            >
+            <details>
+              <summary>Параметры Intent</summary>
+              <label
+                >Действие<input name="action" placeholder="android.intent.action.VIEW" autocapitalize="off"
+              /></label>
+              <label
+                >Имя пакета вручную<input name="manual" placeholder="com.example.player" autocapitalize="off"
+              /></label>
+              <label>MIME-тип<input name="type" placeholder="video/mp4" /></label>
+              <label
+                >Дополнения в JSON<textarea
+                  name="extras"
+                  rows="3"
+                  placeholder='{"position":12000}'
+                ></textarea>
+              </label>
+            </details>
+            <button class="primary">Открыть на телевизоре</button>
+          </form>
+        </section>
+      </main>
+      <nav aria-label="Разделы пульта">
+        <button data-page="remote" aria-current="page"><i data-icon="gamepad-2"></i>Пульт</button>
+        <button data-page="apps"><i data-icon="layout-grid"></i>Приложения</button>
+        <button data-page="text"><i data-icon="keyboard"></i>Ввод</button>
+        <button data-page="send"><i data-icon="send"></i>Ссылка</button>
+      </nav>
+    </div>
+    <dialog id="connect" aria-labelledby="connectTitle">
+      <button class="close" aria-label="Закрыть" data-icon="x"></button>
+      <div class="art">
+        <div class="tv"><i data-icon="cast"></i></div>
+        <div class="mini"><b></b></div>
+      </div>
+      <h1 id="connectTitle">Подключить телевизор</h1>
+      <p>
+        Откройте AndroidTvShareServer на ТВ. Отсканируйте QR-код камерой телефона или введите адрес с экрана.
+      </p>
+      <form id="pair">
+        <label
+          >Адрес телевизора<input
+            type="text"
+            id="address"
+            placeholder="192.168.1.20:8888"
+            inputmode="url"
+            autocomplete="off"
+            required
+        /></label>
+        <p id="problem" role="alert"></p>
+        <button class="primary" id="join">Подключить</button>
+      </form>
+      <small id="identity"></small>
+      <div id="permissions" hidden>
+        <h2>Доступ на телевизоре</h2>
+        <p id="access"></p>
+      </div>
+      <button class="secondary" id="helpInstall">Как установить пульт</button>
+      <button class="secondary" id="forget" hidden>Забыть телевизор</button>
+    </dialog>
+    <dialog id="setup">
+      <button class="close" aria-label="Закрыть" data-icon="x"></button>
+      <img src="/icon-192.png" width="72" height="72" alt="" />
+      <h1>Пульт на телефоне</h1>
+      <p id="guide">
+        В меню браузера выберите «Установить приложение» или «На экран Домой». На iPhone откройте «Поделиться»
+        в Safari.
+      </p>
+      <p id="offline">Подготовка файлов для работы без интернета…</p>
+      <p>
+        Телефон и телевизор должны быть в одной сети. Если браузер блокирует доступ к локальному HTTP,
+        попробуйте Chrome на Android.
+      </p>
+      <button class="primary" id="installNow" hidden>Установить</button>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

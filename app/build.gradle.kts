@@ -42,6 +42,7 @@ android {
 }
 
 dependencies {
+    implementation("com.google.zxing:core:3.5.3")
     implementation("org.nanohttpd:nanohttpd:2.3.1")
 
     implementation(libs.androidx.core.ktx)

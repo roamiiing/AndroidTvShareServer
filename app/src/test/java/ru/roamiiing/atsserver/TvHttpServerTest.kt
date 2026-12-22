@@ -87,4 +87,25 @@ class TvHttpServerTest {
         request("intent", 400, """{"action":"open","extras":{"nested":{}}}""")
         assertEquals(1, intents.size)
     }
+
+    @Test fun onlyPublishedRemoteCanUseBrowserApi() {
+        fun send(method: String, origin: String): String =
+            java.net.Socket("127.0.0.1", server.listeningPort).use { socket ->
+                socket.soTimeout = 2000
+                val headers = "$method /volume/up HTTP/1.1\r\nHost: tv\r\nOrigin: $origin\r\n" +
+                    "Content-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}"
+                socket.getOutputStream().write(headers.toByteArray())
+                socket.getInputStream().bufferedReader().readText()
+            }
+        val preflight = send("OPTIONS", REMOTE_ORIGIN)
+        assertTrue(preflight.startsWith("HTTP/1.1 204"))
+        assertTrue(preflight.contains("Access-Control-Allow-Origin: $REMOTE_ORIGIN"))
+        assertTrue(preflight.contains("Access-Control-Allow-Private-Network: true"))
+        val denied = send("POST", "$REMOTE_ORIGIN.example.org")
+        assertTrue(denied.startsWith("HTTP/1.1 403"))
+        assertFalse(denied.contains("Access-Control-Allow-Origin"))
+        assertTrue(commands.isEmpty())
+        assertTrue(send("POST", REMOTE_ORIGIN).contains("Access-Control-Allow-Origin: $REMOTE_ORIGIN"))
+        assertEquals(listOf("/volume/up"), commands)
+    }
 }

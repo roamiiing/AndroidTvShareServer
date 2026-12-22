@@ -15,6 +15,21 @@ import ru.roamiiing.atsserver.databinding.ActivityMainBinding
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
 
+    private var currentAddress: String? = null
+    private val lan by lazy {
+        LanMonitor(this) { address ->
+            runOnUiThread {
+                if (isDestroyed || !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) return@runOnUiThread
+                if (address != currentAddress) {
+                    currentAddress = address
+                    binding.tvAddress.text = address ?: getString(R.string.no_network)
+                    binding.qrCode.setImageBitmap(address?.let { remoteQr(it, deviceId()) })
+                    binding.qrCode.isVisible = address != null
+                }
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -56,8 +71,17 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        lan.start()
         val serviceIntent = Intent(this, MessageReceiverService::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent)
         else startService(serviceIntent)
+    }
+
+    override fun onStop() {
+        lan.stop()
+        currentAddress = null
+        binding.qrCode.isVisible = false
+        binding.tvAddress.setText(R.string.no_network)
+        super.onStop()
     }
 }

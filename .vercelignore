@@ -1,0 +1,16 @@
+app/
+gradle/
+scripts/
+build/
+.planning/
+.devcontainer/
+.gradle/
+.idea/
+.kotlin/
+.env*
+web/dist/
+*.md
+*.kts
+gradle.properties
+gradlew*
+Makefile

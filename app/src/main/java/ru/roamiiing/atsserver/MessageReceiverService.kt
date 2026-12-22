@@ -12,9 +12,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.net.toUri
 import kotlinx.serialization.json.*
-import java.io.File
 import java.io.IOException
-import java.util.UUID
 
 class MessageReceiverService : Service() {
     private val tag = "ATSMessageReceiverService"
@@ -36,12 +34,8 @@ class MessageReceiverService : Service() {
             .build())
 
         try {
-            // Не переносим идентификатор на другой телевизор при восстановлении из резервной копии.
-            val file = File(noBackupFilesDir, "device-id")
-            val id = if (file.exists()) file.readText() else UUID.randomUUID().toString().also {
-                file.writeText(it)
-            }
-            val info = TvInfo(id, "Android TV ${id.take(6)}", 8888, 1)
+            val id = deviceId()
+            val info = TvInfo(id, "Android TV ${id.take(6)}", HTTP_PORT, 1)
             val http = TvHttpServer(info, TvControls(this)::execute, ::launch)
             server = http
             http.start(5000)

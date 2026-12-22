@@ -39,6 +39,23 @@ internal class TvHttpServer(
     }
 
     override fun serve(session: IHTTPSession): Response {
+        val origin = session.headers["origin"]
+        if (origin != null && origin != REMOTE_ORIGIN) return error(Status.FORBIDDEN, "origin_denied")
+        val response = if (session.method == Method.OPTIONS && origin == REMOTE_ORIGIN) {
+            newFixedLengthResponse(Status.NO_CONTENT, "text/plain", "").apply {
+                closeConnection(true)
+                addHeader("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
+                addHeader("Access-Control-Allow-Headers", "Content-Type")
+                addHeader("Access-Control-Allow-Private-Network", "true")
+                addHeader("Access-Control-Max-Age", "600")
+            }
+        } else handle(session)
+        response.addHeader("Vary", "Origin")
+        if (origin == REMOTE_ORIGIN) response.addHeader("Access-Control-Allow-Origin", REMOTE_ORIGIN)
+        return response
+    }
+
+    private fun handle(session: IHTTPSession): Response {
         val path = session.uri
         val methods = routes[path] ?: return error(Status.NOT_FOUND, "not_found")
         if (session.method.name !in methods.split(", ")) {

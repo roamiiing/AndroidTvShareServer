@@ -1,4 +1,7 @@
 <resources>
+    <string name="scan_remote">Пульт на телефоне</string>
+    <string name="no_network">Ждём подключения к локальной сети</string>
+    <string name="remote_help">Подключитесь к той же сети и отсканируйте код камерой телефона. Для первого запуска нужен интернет.</string>
     <string name="app_name">AndroidTvShareServer</string>
     <string name="network_warning">Команды принимаются без пароля. Любое устройство с доступом к порту 8888 может управлять телевизором и вводить текст. Используйте только доверенную сеть.</string>
     <string name="background_legacy">На этой версии Android отдельное разрешение для запуска из фона не требуется.</string>
