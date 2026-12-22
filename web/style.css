@@ -694,3 +694,23 @@ dialog .close:focus-visible {
   outline-offset: 0;
   outline-width: 2px;
 }
+#update {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  position: sticky;
+  top: env(safe-area-inset-top);
+  z-index: 3;
+  background: #39314f;
+  border-radius: 18px;
+  padding: 6px 8px 6px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  margin-top: 10px;
+}
+#applyUpdate {
+  background: var(--accent);
+  color: #271e41;
+  padding: 0 16px;
+}

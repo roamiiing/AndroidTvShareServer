@@ -24,3 +24,7 @@ self.addEventListener('fetch', (event) => {
       caches.open(cacheName).then(async (cache) => (await cache.match(path)) || fetch(event.request)),
     )
 })
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'APPLY_UPDATE') event.waitUntil(self.skipWaiting())
+})

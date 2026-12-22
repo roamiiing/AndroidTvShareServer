@@ -1,3 +1,4 @@
+import { registerWorker, restoreDraft } from './update.js'
 const $ = (id) => document.getElementById(id)
 const all = (selector) => [...document.querySelectorAll(selector)]
 function icon(node, name) {
@@ -8,14 +9,12 @@ const messages = {
   accessibility_required: 'На ТВ включите «Пульт и ввод текста» в специальных возможностях.',
   notification_access_required: 'На ТВ откройте «Управление плеером» и разрешите доступ к уведомлениям.',
   no_text_field: 'Сначала выберите поле ввода на телевизоре.',
-  no_focused_element: 'На телевизоре нет выбранного элемента.',
   password_field: 'Ввод в поле пароля недоступен.',
   fixed_volume: 'Громкость регулируется на внешнем устройстве.',
   no_media_session: 'Сначала запустите видео или музыку на ТВ.',
   seek_unsupported: 'Перемотка недоступна для этого плеера.',
   intent_rejected: 'На телевизоре нет приложения для этой команды или запуск запрещён.',
   app_not_found: 'Приложение не найдено на телевизоре.',
-  key_unsupported: 'Этот экран не поддерживает кнопку.',
   body_too_large: 'Слишком большой запрос. Сократите текст до 16 КиБ.',
   invalid_extra: 'В дополнениях допустимы только строки, числа и логические значения.',
   text_unsupported: 'Поле не поддерживает замену текста.',
@@ -65,6 +64,7 @@ async function request(host, path, body, method = body === undefined ? 'GET' : '
         : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
     })
     const data = await response.json()
+    if (path === 'remote/key' && ['key_unsupported', 'no_focused_element'].includes(data.error)) return {}
     if (!response.ok)
       throw Error(messages[data.error] || 'Телевизор отклонил команду (' + response.status + ').')
     return data
@@ -397,9 +397,7 @@ if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
   $('install').setAttribute('aria-label', 'О пульте')
 }
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker
-    .register('/sw.js')
-    .then(() => navigator.serviceWorker.ready)
+  registerWorker()
     .then(() => {
       $('offline').textContent = 'Пульт сохранён для работы без интернета.'
     })
@@ -411,3 +409,4 @@ if ('serviceWorker' in navigator) {
 setInterval(poll, 3500)
 document.addEventListener('visibilitychange', poll)
 fromLink()
+restoreDraft()
