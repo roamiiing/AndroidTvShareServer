@@ -1,3 +1,4 @@
+import { parseShare } from './share.mjs'
 import { registerWorker, restoreDraft } from './update.js'
 const $ = (id) => document.getElementById(id)
 const all = (selector) => [...document.querySelectorAll(selector)]
@@ -104,7 +105,7 @@ function reset() {
   caps = {}
   apps = []
   renderApps()
-  $('target').length = 1
+  $('target').length = 2
   $('name').textContent = 'Пульт'
   $('volumeValue').textContent = '—'
   $('level').value = 0
@@ -172,7 +173,10 @@ $('forget').onclick = () => {
 all('.close').forEach((button) => (button.onclick = () => button.closest('dialog').close()))
 function fromLink() {
   const params = new URLSearchParams(location.hash.slice(1))
-  if (params.has('tv')) {
+  if (params.has('received')) {
+    history.replaceState(null, '', '/')
+    receiveShare(params.get('received')).catch(() => note('Не удалось получить ссылку. Поделитесь ещё раз.'))
+  } else if (params.has('tv')) {
     pending = { address: params.get('tv'), id: params.get('id') }
     history.replaceState(null, '', '/')
     connect(pending.address, pending.id)
@@ -319,7 +323,7 @@ async function loadApps() {
     apps = data
     renderApps()
     const previous = $('target').value
-    $('target').length = 1
+    $('target').length = 2
     apps.forEach((a) => $('target').add(new Option(a.name, a.package)))
     $('target').value = previous
   } catch (err) {
@@ -337,12 +341,66 @@ $('erase').onclick = async () => {
     note('Поле очищено')
   }
 }
+const routeHelp = $('routeHint').textContent
+function renderRoute() {
+  const values = Object.fromEntries(new FormData($('intent')))
+  const parsed = parseShare(values.data)
+  const automatic =
+    !values.pkg &&
+    !values.manual.trim() &&
+    !values.action.trim() &&
+    !values.type.trim() &&
+    !values.extras.trim()
+  $('routeHint').textContent =
+    automatic && parsed?.name
+      ? 'Откроется в приложении «' + parsed.name + '»'
+      : automatic
+        ? routeHelp
+        : 'Используются параметры Intent вручную'
+  return automatic ? parsed : null
+}
+$('intent').oninput = renderRoute
+
+async function receiveShare(id) {
+  if (!/^[a-f0-9-]{36}$/.test(id)) return
+  const inbox = await caches.open('share-inbox')
+  const key = '/share/' + id
+  const response = await inbox.match(key)
+  if (!response || !(await inbox.delete(key)) || Date.now() - Number(response.headers.get('created')) > 60000)
+    throw Error('expired')
+  const fields = await response.json()
+  const parsed = parseShare(...fields)
+  $('intent').reset()
+  $('link').value = parsed?.url || fields.find(Boolean) || ''
+  renderRoute()
+  document.querySelector('[data-page=send]').click()
+  if (!tv && saved) await connect(saved.address, saved.id)
+  if (!tv) {
+    showConnect()
+    return
+  }
+  if (!parsed?.pkg) {
+    note('Выберите приложение и проверьте ссылку')
+    return
+  }
+  if (await command('intent', { data: parsed.data, pkg: parsed.pkg })) {
+    document.querySelector('[data-page=remote]').click()
+    note('Отправлено в «' + parsed.name + '»')
+  }
+}
+
 $('intent').onsubmit = async (e) => {
   e.preventDefault()
   const values = Object.fromEntries(new FormData(e.target))
   const body = {}
   for (const key of ['data', 'type', 'action', 'pkg']) if (values[key].trim()) body[key] = values[key].trim()
+  if (body.pkg === ':android') delete body.pkg
   if (values.manual.trim()) body.pkg = values.manual.trim()
+  const parsed = renderRoute()
+  if (parsed?.pkg) {
+    body.data = parsed.data
+    body.pkg = parsed.pkg
+  } else if (parsed) body.data = parsed.url
   if (!body.data && !body.action) return note('Введите ссылку или укажите действие')
   if (values.extras.trim()) {
     try {
@@ -410,3 +468,4 @@ setInterval(poll, 3500)
 document.addEventListener('visibilitychange', poll)
 fromLink()
 restoreDraft()
+renderRoute()

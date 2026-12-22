@@ -7,6 +7,7 @@ const files = [
   'index.html',
   'app.js',
   'update.js',
+  'share.mjs',
   'style.css',
   'manifest.webmanifest',
   'icons.svg',

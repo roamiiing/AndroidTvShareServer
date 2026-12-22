@@ -5,7 +5,10 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#15161f" />
     <title>Пульт для Android TV</title>
-    <meta name="description" content="Управляйте Android TV с телефона в одной сети. Подключение по QR-коду, пульт, приложения и ввод текста." />
+    <meta
+      name="description"
+      content="Управляйте Android TV с телефона в одной сети. Подключение по QR-коду, пульт, приложения и ввод текста."
+    />
     <link rel="icon" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -98,13 +101,25 @@
         </section>
         <section id="send" hidden>
           <h1>Открыть на ТВ</h1>
+          <p>На Android выберите «Поделиться» → «Пульт» или вставьте сообщение со ссылкой.</p>
           <form id="intent">
             <label
-              >Ссылка или URI<input name="data" placeholder="https://" inputmode="url" autocomplete="off"
-            /></label>
+              >Ссылка, текст со ссылкой или URI
+              <textarea
+                name="data"
+                id="link"
+                rows="3"
+                placeholder="Вставьте ссылку или сообщение"
+                autocomplete="off"
+              ></textarea>
+            </label>
+            <small id="routeHint" role="status"
+              >YouTube → SmartTube · Яндекс Музыка → Кинопоиск · Rutube → Rutube</small
+            >
             <label
               >Приложение<select id="target" name="pkg">
-                <option value="">Выбирает Android</option>
+                <option value="">По ссылке</option>
+                <option value=":android">Выбирает Android</option>
               </select></label
             >
             <details>
