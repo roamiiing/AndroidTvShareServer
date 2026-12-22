@@ -1,0 +1,40 @@
+#!/bin/bash
+# Запускать в macOS, вне контейнера.
+set -euo pipefail
+if [[ $(uname -sm) != "Darwin arm64" ]]; then
+    echo "Для этого эмулятора нужна macOS на Apple Silicon." >&2
+    exit 1
+fi
+
+base="$HOME/Library/Android/ats"
+export ANDROID_HOME="$base/sdk"
+export JAVA_HOME="$base/jdk/Contents/Home"
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+name=ATS_TV_36
+package='system-images;android-36;android-tv;arm64-v8a'
+
+if [[ ! -x "$JAVA_HOME/bin/java" || ! -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]]; then
+    mkdir -p "$base/jdk" "$ANDROID_HOME/cmdline-tools"
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    if [[ ! -x "$JAVA_HOME/bin/java" ]]; then
+        curl -fL --retry 3 https://corretto.aws/downloads/latest/amazon-corretto-21-aarch64-macos-jdk.tar.gz -o "$tmp/jdk.tar.gz"
+        tar -xzf "$tmp/jdk.tar.gz" --strip-components=1 -C "$base/jdk"
+    fi
+    if [[ ! -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]]; then
+        curl -fL --retry 3 https://dl.google.com/android/repository/commandlinetools-mac-13114758_latest.zip -o "$tmp/tools.zip"
+        unzip -q "$tmp/tools.zip" -d "$tmp"
+        mv "$tmp/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+    fi
+    rm -rf "$tmp"
+    trap - EXIT
+fi
+if [[ ! -x "$ANDROID_HOME/emulator/emulator" || ! -x "$ANDROID_HOME/platform-tools/adb" ||
+      ! -f "$ANDROID_HOME/system-images/android-36/android-tv/arm64-v8a/system.img" ]]; then
+    sdkmanager "platform-tools" "emulator" "$package"
+fi
+if ! emulator -list-avds | grep -Fxq "$name"; then
+    echo no | avdmanager create avd --name "$name" --package "$package" --device tv_1080p
+fi
+adb start-server
+exec emulator -avd "$name" -port 5554 "$@"

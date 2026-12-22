@@ -1,0 +1,14 @@
+{
+  "name": "AndroidTvShareServer",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "workspaceFolder": "/workspaces/AndroidTvShareServer",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspaces/AndroidTvShareServer,type=bind",
+  "mounts": [
+    "source=ats-gradle,target=/root/.gradle,type=volume",
+    "source=ats-android,target=/root/.android,type=volume"
+  ],
+  "overrideCommand": false,
+  "shutdownAction": "stopContainer"
+}
