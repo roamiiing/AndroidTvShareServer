@@ -1,5 +1,11 @@
 <resources>
     <string name="app_name">AndroidTvShareServer</string>
+    <string name="network_warning">Команды принимаются без пароля. Любое устройство с доступом к порту 8888 может запускать приложения. Используйте только доверенную сеть.</string>
+    <string name="background_legacy">На этой версии Android отдельное разрешение для запуска из фона не требуется.</string>
+    <string name="background_allowed">Запуск приложений из фона разрешён.</string>
+    <string name="background_setup">Чтобы открывать приложения после нажатия «Домой», разрешите AndroidTvShareServer показ поверх других приложений.</string>
+    <string name="background_settings">Настроить запуск из фона</string>
+    <string name="background_unavailable">Откройте настройки телевизора → Приложения → Специальный доступ → Поверх других приложений.</string>
     <string name="action_settings">Settings</string>
     <!-- Strings used for fragments for navigation -->
     <string name="first_fragment_label">First Fragment</string>

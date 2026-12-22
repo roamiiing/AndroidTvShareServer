@@ -3,134 +3,118 @@ package ru.roamiiing.atsserver
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
+import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.os.Binder
+import android.net.nsd.NsdManager
+import android.net.nsd.NsdServiceInfo
 import android.os.Build
-import android.os.IBinder
 import android.util.Log
-import android.widget.Toast
 import androidx.core.app.NotificationCompat
-import kotlinx.serialization.json.Json
-import java.io.BufferedReader
-import java.io.IOException
-import java.io.InputStreamReader
-import java.net.ServerSocket
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
 import androidx.core.net.toUri
+import java.io.File
+import java.io.IOException
+import java.util.UUID
 
 class MessageReceiverService : Service() {
-
-    private val TAG = "ATSMessageReceiverService"
-    private val CHANNEL_ID = "ATSMessageServiceChannel"
-    private val NOTIFICATION_ID = 101
-    private val PORT = 8888
-
-    private var isRunning = false
-    private lateinit var serverSocket: ServerSocket
-    private lateinit var executor: ExecutorService
-    private val binder = LocalBinder()
-
-    inner class LocalBinder : Binder() {
-        fun getService(): MessageReceiverService = this@MessageReceiverService
-    }
+    private val tag = "ATSMessageReceiverService"
+    private val channel = "ATSMessageServiceChannel"
+    private var server: TvHttpServer? = null
+    private var registration: NsdManager.RegistrationListener? = null
 
     override fun onCreate() {
         super.onCreate()
-        createNotificationChannel()
-        startForegroundService()
-        startMessageReceiver()
-    }
-
-    private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val serviceChannel = NotificationChannel(
-                CHANNEL_ID,
-                "Message Service Channel",
-                NotificationManager.IMPORTANCE_LOW
+            getSystemService(NotificationManager::class.java).createNotificationChannel(
+                NotificationChannel(channel, "Android TV Share", NotificationManager.IMPORTANCE_LOW)
             )
-            val manager = getSystemService(NotificationManager::class.java)
-            manager.createNotificationChannel(serviceChannel)
+        }
+        startForeground(101, NotificationCompat.Builder(this, channel)
+            .setSmallIcon(android.R.drawable.stat_notify_sync)
+            .setContentTitle("Android TV Share")
+            .setContentText("HTTP • 8888")
+            .build())
+
+        try {
+            // Не переносим идентификатор на другой телевизор при восстановлении из резервной копии.
+            val file = File(noBackupFilesDir, "device-id")
+            val id = if (file.exists()) file.readText() else UUID.randomUUID().toString().also {
+                file.writeText(it)
+            }
+            val info = TvInfo(id, "Android TV ${id.take(6)}", 8888, 1)
+            val http = TvHttpServer(info, ::launch)
+            server = http
+            http.start(5000)
+            Log.i(tag, "HTTP listening on ${http.listeningPort}")
+            advertise(info)
+        } catch (e: IOException) {
+            Log.e(tag, "HTTP startup failed", e)
+            stopSelf()
         }
     }
 
-    private fun startForegroundService() {
-        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Local Messenger")
-            .setContentText("Listening for messages...")
-//            .setSmallIcon(R.drawable.ic_notification)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .build()
+    private fun advertise(info: TvInfo) {
+        val service = NsdServiceInfo().apply {
+            serviceName = info.name
+            serviceType = "_atsserver._tcp."
+            port = info.port
+            setAttribute("id", info.id)
+            setAttribute("apiVersion", info.apiVersion.toString())
+        }
+        val listener = object : NsdManager.RegistrationListener {
+            override fun onServiceRegistered(service: NsdServiceInfo) {
+                Log.i(tag, "mDNS registered: ${service.serviceName}")
+            }
 
-        startForeground(NOTIFICATION_ID, notification)
-    }
+            override fun onRegistrationFailed(service: NsdServiceInfo, code: Int) {
+                Log.e(tag, "mDNS registration failed: $code")
+            }
 
-    private fun startMessageReceiver() {
-        isRunning = true
-        executor = Executors.newSingleThreadExecutor()
+            override fun onServiceUnregistered(service: NsdServiceInfo) {
+                Log.i(tag, "mDNS unregistered")
+            }
 
-        executor.execute {
-            try {
-                serverSocket = ServerSocket(PORT)
-                Log.d(TAG, "Server started on port $PORT")
-
-                while (isRunning) {
-                    val clientSocket = serverSocket.accept()
-                    Log.d(TAG, "Connection received from: ${clientSocket.inetAddress.hostAddress}")
-
-                    BufferedReader(InputStreamReader(clientSocket.inputStream)).use { reader ->
-                        val message = reader.readLine()
-                        Log.d(TAG, "Message received: $message")
-
-                        runIntent(message)
-                    }
-                    clientSocket.close()
-                }
-            } catch (e: IOException) {
-                if (isRunning) {
-                    Log.e(TAG, "Server error: ${e.message}")
-                }
-            } finally {
-                serverSocket.close()
+            override fun onUnregistrationFailed(service: NsdServiceInfo, code: Int) {
+                Log.w(tag, "mDNS unregistration failed: $code")
             }
         }
+        try {
+            getSystemService(NsdManager::class.java)
+                .registerService(service, NsdManager.PROTOCOL_DNS_SD, listener)
+            registration = listener
+        } catch (e: RuntimeException) {
+            Log.e(tag, "mDNS unavailable", e)
+        }
     }
 
-
-    override fun onBind(intent: Intent?): IBinder {
-        return binder
+    private fun launch(dto: IntentDto): Boolean {
+        val intent = Intent(dto.action ?: Intent.ACTION_VIEW).apply {
+            data = dto.data?.toUri()
+            dto.pkg?.takeIf { it.isNotBlank() }?.let { setPackage(it) }
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return try {
+            startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // Restart the service if it gets killed
-        return START_STICKY
-    }
+    override fun onBind(intent: Intent?) = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) = START_STICKY
 
     override fun onDestroy() {
-        super.onDestroy()
-        isRunning = false
-        executor.shutdownNow()
-        try {
-            serverSocket.close()
-        } catch (e: Exception) {
-            Log.e(TAG, "Error closing socket: ${e.message}")
-        }
-        Log.d(TAG, "Service destroyed")
-    }
-
-    private fun runIntent(message: String) {
-        // deserialize json
-        try {
-            val intentData = Json.decodeFromString<IntentDto>(message)
-            val intent = Intent().apply {
-                action = intentData.action ?: Intent.ACTION_VIEW
-                data = intentData.data?.toUri()
-                if (!intentData.pkg.isNullOrEmpty()) setPackage(intentData.pkg)
+        registration?.let {
+            try {
+                getSystemService(NsdManager::class.java).unregisterService(it)
+            } catch (e: IllegalArgumentException) {
+                Log.w(tag, "mDNS registration already gone", e)
             }
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            startActivity(intent)
-        } catch (e: Exception) {
-            Log.e(TAG, "Error processing message: ${e.message}")
         }
+        server?.stop()
+        super.onDestroy()
     }
 }
