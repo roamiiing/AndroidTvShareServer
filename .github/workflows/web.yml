@@ -1,0 +1,25 @@
+name: Публикация пульта
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: web-production
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Запустить сборку master на Vercel
+        env:
+          DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          test -n "$DEPLOY_HOOK"
+          curl --fail --silent --show-error --max-time 45 --request POST "$DEPLOY_HOOK" |
+            jq -e '.job.state == "PENDING" or .job.state == "RUNNING" or .job.state == "READY"'
