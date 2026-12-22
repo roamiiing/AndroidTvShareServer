@@ -2,11 +2,13 @@ package ru.roamiiing.atsserver
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.net.Uri
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.net.toUri
 import androidx.core.view.isVisible
 import ru.roamiiing.atsserver.databinding.ActivityMainBinding
 
@@ -18,15 +20,25 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         binding.backgroundSettings.setOnClickListener {
-            val settings = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
-            try {
-                startActivity(settings)
-            } catch (_: ActivityNotFoundException) {
-                binding.backgroundStatus.setText(R.string.background_unavailable)
-            } catch (_: SecurityException) {
-                binding.backgroundStatus.setText(R.string.background_unavailable)
-            }
+            openSettings(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:$packageName".toUri()))
         }
+        RemoteService.state.observe(this) { service ->
+            binding.remoteStatus.setText(if (service != null) R.string.remote_on else R.string.remote_off)
+        }
+        binding.remoteSettings.setOnClickListener { openSettings(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        binding.mediaSettings.setOnClickListener { openSettings(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+    }
+
+    private fun openSettings(intent: Intent) {
+        try {
+            startActivity(intent)
+            return
+        } catch (_: ActivityNotFoundException) {
+            // На некоторых прошивках ТВ нет прямой ссылки на раздел.
+        } catch (_: SecurityException) {
+            // Доступен только ручной переход.
+        }
+        Toast.makeText(this, R.string.settings_unavailable, Toast.LENGTH_LONG).show()
     }
 
     override fun onResume() {
@@ -38,15 +50,14 @@ class MainActivity : AppCompatActivity() {
             Settings.canDrawOverlays(this) -> R.string.background_allowed
             else -> R.string.background_setup
         })
+        val media = MediaControls(this, getSystemService(AudioManager::class.java))
+        binding.mediaStatus.setText(if (media.hasAccess()) R.string.media_on else R.string.media_off)
     }
 
     override fun onStart() {
         super.onStart()
         val serviceIntent = Intent(this, MessageReceiverService::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService(serviceIntent)
-        } else {
-            startService(serviceIntent)
-        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent)
+        else startService(serviceIntent)
     }
 }

@@ -1,11 +1,20 @@
 <resources>
     <string name="app_name">AndroidTvShareServer</string>
-    <string name="network_warning">Команды принимаются без пароля. Любое устройство с доступом к порту 8888 может запускать приложения. Используйте только доверенную сеть.</string>
+    <string name="network_warning">Команды принимаются без пароля. Любое устройство с доступом к порту 8888 может управлять телевизором и вводить текст. Используйте только доверенную сеть.</string>
     <string name="background_legacy">На этой версии Android отдельное разрешение для запуска из фона не требуется.</string>
     <string name="background_allowed">Запуск приложений из фона разрешён.</string>
     <string name="background_setup">Чтобы открывать приложения после нажатия «Домой», разрешите AndroidTvShareServer показ поверх других приложений.</string>
     <string name="background_settings">Настроить запуск из фона</string>
-    <string name="background_unavailable">Откройте настройки телевизора → Приложения → Специальный доступ → Поверх других приложений.</string>
+    <string name="remote_label">Пульт AndroidTvShareServer</string>
+    <string name="remote_description">Принимает команды пульта из локальной сети. Использует выбранный элемент экрана для навигации и ввода текста. Не отправляет содержимое полей на телефон.</string>
+    <string name="media_label">Медиаплеер AndroidTvShareServer</string>
+    <string name="remote_settings">Пульт и ввод текста</string>
+    <string name="media_settings">Управление плеером</string>
+    <string name="remote_off">В специальных возможностях включите «Пульт AndroidTvShareServer» для навигации и ввода текста.</string>
+    <string name="remote_on">Пульт подключён. Команды могут управлять другими приложениями.</string>
+    <string name="media_off">Для названия видео и перемотки разрешите доступ к уведомлениям. Сервер не читает текст уведомлений.</string>
+    <string name="media_on">Доступ к медиасессиям включён.</string>
+    <string name="settings_unavailable">Откройте этот раздел вручную в настройках телевизора.</string>
     <string name="action_settings">Settings</string>
     <!-- Strings used for fragments for navigation -->
     <string name="first_fragment_label">First Fragment</string>

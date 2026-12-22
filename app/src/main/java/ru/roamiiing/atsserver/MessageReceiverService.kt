@@ -11,6 +11,7 @@ import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.net.toUri
+import kotlinx.serialization.json.*
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -41,7 +42,7 @@ class MessageReceiverService : Service() {
                 file.writeText(it)
             }
             val info = TvInfo(id, "Android TV ${id.take(6)}", 8888, 1)
-            val http = TvHttpServer(info, ::launch)
+            val http = TvHttpServer(info, TvControls(this)::execute, ::launch)
             server = http
             http.start(5000)
             Log.i(tag, "HTTP listening on ${http.listeningPort}")
@@ -88,7 +89,18 @@ class MessageReceiverService : Service() {
 
     private fun launch(dto: IntentDto): Boolean {
         val intent = Intent(dto.action ?: Intent.ACTION_VIEW).apply {
-            data = dto.data?.toUri()
+            setDataAndType(dto.data?.toUri(), dto.type)
+            for ((key, value) in dto.extras) {
+                val item = value.jsonPrimitive
+                when {
+                    item.isString -> putExtra(key, item.content)
+                    item.booleanOrNull != null -> putExtra(key, item.boolean)
+                    item.intOrNull != null -> putExtra(key, item.int)
+                    item.longOrNull != null -> putExtra(key, item.long)
+                    item.doubleOrNull?.isFinite() == true -> putExtra(key, item.double)
+                    else -> invalid("invalid_extra")
+                }
+            }
             dto.pkg?.takeIf { it.isNotBlank() }?.let { setPackage(it) }
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
