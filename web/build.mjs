@@ -7,6 +7,9 @@ const files = [
   'index.html',
   'app.js',
   'update.js',
+  'devices.mjs',
+  'vendor/qrcode.mjs',
+  'vendor/qrcode-license.txt',
   'share.mjs',
   'style.css',
   'manifest.webmanifest',
@@ -19,7 +22,7 @@ const files = [
   'lucide-license.txt',
   'manrope-license.txt',
 ]
-await mkdir('dist', { recursive: true })
+await mkdir('dist/vendor', { recursive: true })
 const hash = createHash('sha256')
 for (const name of files) {
   const data = await readFile(name)

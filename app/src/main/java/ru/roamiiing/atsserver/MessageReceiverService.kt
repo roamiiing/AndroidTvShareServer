@@ -8,6 +8,8 @@ import android.content.Intent
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.net.toUri
@@ -19,6 +21,22 @@ class MessageReceiverService : Service() {
     private val channel = "ATSMessageServiceChannel"
     private var server: TvHttpServer? = null
     private var registration: NsdManager.RegistrationListener? = null
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var stopped = false
+    private var address: String? = null
+    private val lan by lazy {
+        LanMonitor(this) { current ->
+            handler.post {
+                if (!stopped && current != address) {
+                    address = current
+                    unregister()
+                    reconcile()
+                }
+            }
+        }
+    }
+    private val check = Runnable { reconcile() }
 
     override fun onCreate() {
         super.onCreate()
@@ -33,17 +51,41 @@ class MessageReceiverService : Service() {
             .setContentText("HTTP • 8888")
             .build())
 
+        LocalAdb.restore(this)
+        lan.start()
+        reconcile()
+    }
+
+    // HTTP слушает на всех интерфейсах даже до получения IP. mDNS привязан к сети.
+    private fun reconcile() {
+        if (stopped) return
+        handler.removeCallbacks(check)
+        LocalAdb.connect(this, false)
         try {
             val id = deviceId()
             val info = TvInfo(id, "Android TV ${id.take(6)}", HTTP_PORT, 1)
-            val http = TvHttpServer(info, TvControls(this)::execute, ::launch)
-            server = http
-            http.start(5000)
-            Log.i(tag, "HTTP listening on ${http.listeningPort}")
-            advertise(info)
+            if (server?.isAlive != true) {
+                unregister()
+                server?.stop()
+                val http = TvHttpServer(info, TvControls(this)::execute, ::launch)
+                server = http
+                http.start(5000)
+                Log.i(tag, "HTTP listening on ${http.listeningPort}")
+            }
+            if (address != null && registration == null) advertise(info)
         } catch (e: IOException) {
-            Log.e(tag, "HTTP startup failed", e)
-            stopSelf()
+            Log.e(tag, "HTTP unavailable, retrying", e)
+        }
+        handler.postDelayed(check, if (server?.isAlive == true) 30000L else 5000L)
+    }
+
+    private fun unregister() {
+        val old = registration ?: return
+        registration = null
+        try {
+            getSystemService(NsdManager::class.java).unregisterService(old)
+        } catch (e: RuntimeException) {
+            Log.w(tag, "Cannot remove previous mDNS registration", e)
         }
     }
 
@@ -62,6 +104,13 @@ class MessageReceiverService : Service() {
 
             override fun onRegistrationFailed(service: NsdServiceInfo, code: Int) {
                 Log.e(tag, "mDNS registration failed: $code")
+                handler.post {
+                    if (!stopped && registration === this) {
+                        registration = null
+                        handler.removeCallbacks(check)
+                        handler.postDelayed(check, 5000L)
+                    }
+                }
             }
 
             override fun onServiceUnregistered(service: NsdServiceInfo) {
@@ -113,13 +162,10 @@ class MessageReceiverService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) = START_STICKY
 
     override fun onDestroy() {
-        registration?.let {
-            try {
-                getSystemService(NsdManager::class.java).unregisterService(it)
-            } catch (e: IllegalArgumentException) {
-                Log.w(tag, "mDNS registration already gone", e)
-            }
-        }
+        stopped = true
+        handler.removeCallbacksAndMessages(null)
+        lan.stop()
+        unregister()
         server?.stop()
         super.onDestroy()
     }

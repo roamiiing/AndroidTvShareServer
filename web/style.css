@@ -493,8 +493,7 @@ form {
   margin-left: auto;
   color: var(--muted);
 }
-#list small,
-#identity {
+#list small {
   overflow-wrap: anywhere;
 }
 dialog {
@@ -522,7 +521,6 @@ dialog img {
   margin-bottom: 16px;
 }
 dialog .secondary,
-#identity,
 #installNow {
   margin-top: 16px;
 }
@@ -530,8 +528,7 @@ dialog .secondary,
   color: #ffb69e;
   margin: 0;
 }
-#problem:empty,
-#identity:empty {
+#problem:empty {
   display: none;
 }
 .art {
@@ -713,4 +710,305 @@ dialog .close:focus-visible {
   background: var(--accent);
   color: #271e41;
   padding: 0 16px;
+}
+
+#devices:not(:empty) {
+  display: grid;
+  gap: 8px;
+  margin: 20px 0 0;
+}
+.deviceRow {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 12px 14px;
+  min-width: 0;
+  background: var(--base);
+  border: 1px solid transparent;
+}
+.deviceRow span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.deviceRow[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.deviceRow small {
+  margin-top: 3px;
+  font-weight: 500;
+}
+#manage {
+  margin-top: 14px;
+}
+#rename {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+#rename label {
+  flex: 1;
+  min-width: 0;
+}
+#rename button {
+  color: var(--accent);
+  font-size: 14px;
+  height: 50px;
+}
+#qr {
+  width: min(100%, 300px);
+  height: auto;
+  display: block;
+  margin: 18px auto;
+  border-radius: 12px;
+  image-rendering: pixelated;
+}
+#qrName,
+#copyStatus {
+  overflow-wrap: anywhere;
+}
+#qrTitle,
+#connectTitle {
+  padding-right: 25px;
+}
+#forget {
+  color: var(--muted);
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --base: #f3f4fa;
+    --surface: #fff;
+    --key: #e6e5f3;
+    --accent: #6144ad;
+    --ink: #212236;
+    --muted: #63647a;
+    --mint: #00755b;
+  }
+  .pad {
+    background: linear-gradient(145deg, #fff, #e6e7f2);
+    box-shadow:
+      inset 0 2px 3px #fff,
+      inset 0 -3px 4px #a5a6bf33,
+      0 6px #cdd0e2,
+      0 15px 28px #32395122;
+  }
+  .pad:before {
+    background: linear-gradient(145deg, #c8cbdd, #fff);
+    box-shadow: inset 0 2px 5px #3632522b;
+  }
+  [data-key='DPAD_CENTER'] {
+    background: linear-gradient(145deg, #8263d4, #5737a5);
+    color: white;
+    box-shadow:
+      0 4px #473380,
+      0 7px 12px #50367238,
+      inset 0 1px #fff6;
+  }
+  .keys button,
+  .volume,
+  .player,
+  #install,
+  .screen {
+    box-shadow:
+      0 2px 3px #30315713,
+      0 6px 18px #37335609;
+  }
+  button:active,
+  .secondary,
+  nav [aria-current] i,
+  #update {
+    background: #e5e2f5;
+  }
+  .primary,
+  .transport button:nth-child(3),
+  #applyUpdate {
+    color: white;
+  }
+  nav {
+    border-color: #d6d7e5;
+  }
+  input:not([type='range']),
+  select,
+  textarea {
+    background: #f7f7fc;
+    border-color: #cdd0de;
+  }
+  input[type='range']::-webkit-slider-runnable-track {
+    background: #dcddea;
+  }
+  #list button span {
+    background: #e6defb;
+  }
+  #list button:nth-child(3n + 2) span {
+    background: #cef4eb;
+  }
+  #list button:nth-child(3n) span {
+    background: #ffead6;
+    color: #984b07;
+  }
+  #problem {
+    color: #b02a20;
+  }
+  #toast {
+    color: white;
+    background: #2c2b43;
+  }
+  dialog::backdrop {
+    background: #35314a55;
+  }
+  .art {
+    --accent: #b9a2ff;
+    --mint: #84efd0;
+  }
+  #status:before {
+    background: #ad5b13;
+  }
+  .online #status:before {
+    background: var(--mint);
+  }
+}
+
+/* В горизонтальном режиме разделы остаются под большим пальцем справа. */
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 500px) {
+  #shell {
+    max-width: 980px;
+    min-height: 100dvh;
+    padding: max(4px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+      max(5px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 78px;
+    grid-template-rows: auto auto 1fr;
+    column-gap: 12px;
+  }
+  header {
+    grid-area: 1/1;
+    min-height: 44px;
+  }
+  #update {
+    grid-area: 2/1;
+    margin: 0;
+    padding: 2px 12px;
+  }
+  main {
+    grid-area: 3/1;
+    min-width: 0;
+  }
+  nav {
+    grid-area: 1/2/4/3;
+    position: sticky;
+    align-self: start;
+    top: 0;
+    flex-direction: column;
+    padding: 0;
+    border-top: 0;
+    border-left: 1px solid #9293b336;
+    height: calc(100dvh - 10px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+  }
+  nav button {
+    min-height: 44px;
+    width: 100%;
+    font-size: 10px;
+  }
+  #remote {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(252px, 1.08fr);
+    align-items: center;
+    gap: clamp(10px, 3vw, 30px);
+    padding: 4px 0;
+  }
+  .directions,
+  .sound {
+    gap: clamp(8px, 3vh, 16px);
+    min-width: 0;
+  }
+  .pad {
+    width: clamp(148px, min(36vw, calc(100dvh - 138px - env(safe-area-inset-bottom))), 300px);
+  }
+  .pad svg {
+    width: 26px;
+    height: 26px;
+  }
+  .keys {
+    margin: 0;
+    gap: 8px;
+    max-width: 320px;
+  }
+  .keys button {
+    height: 44px;
+  }
+  .player {
+    padding: 4px 6px 8px;
+  }
+  .volume {
+    padding: 2px 5px;
+  }
+  .transport {
+    padding-top: 0;
+    gap: 0;
+  }
+  .transport button:nth-child(3) {
+    width: 52px;
+    height: 44px;
+  }
+  #device strong {
+    font-size: 16px;
+  }
+  #device small {
+    font-size: 11px;
+  }
+  #toast {
+    bottom: 14px;
+  }
+  section:not(#remote) {
+    width: min(100%, 560px);
+    margin: 0 auto;
+    padding: 10px 0;
+  }
+  #qrDialog {
+    width: min(94vw, 610px);
+    padding: 18px;
+    min-height: 240px;
+  }
+  #qr {
+    float: left;
+    width: min(42%, 65dvh);
+    margin: 0 16px 0 0;
+  }
+  #qrDialog .secondary {
+    width: auto;
+    padding-inline: 12px;
+    margin-top: 8px;
+  }
+  #qrName {
+    margin: 6px 0;
+  }
+  #qrDialog small {
+    font-size: 12px;
+  }
+  #qrTitle {
+    font-size: 19px;
+  }
+}
+
+.deviceRow i {
+  width: 24px;
+  flex: none;
+}
+#adbInfo {
+  color: var(--mint);
+  font-size: 14px;
+}
+#connect[open],
+#qrDialog[open] {
+  overscroll-behavior: contain;
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 500px) {
+  #shell:has(#update:not([hidden])) .pad {
+    width: clamp(140px, min(36vw, calc(100dvh - 186px - env(safe-area-inset-bottom))), 250px);
+  }
+  #shell:has(#update:not([hidden])) .directions {
+    gap: 6px;
+  }
 }

@@ -67,6 +67,31 @@
                 android:textAppearance="?attr/textAppearanceBodyLarge" />
 
             <LinearLayout
+                android:id="@+id/adb_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/adb_settings"
+                    android:backgroundTint="@color/tv_button"
+                    android:textColor="@color/tv_button_text"
+                    android:layout_width="194dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="24dp"
+                    android:text="@string/adb_settings" />
+
+                <TextView
+                    android:id="@+id/adb_status"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textAppearance="?attr/textAppearanceBodyLarge" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"

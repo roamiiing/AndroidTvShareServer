@@ -3,7 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#15161f" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#15161f" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f4fa" />
     <title>Пульт для Android TV</title>
     <meta
       name="description"
@@ -152,12 +153,14 @@
     </div>
     <dialog id="connect" aria-labelledby="connectTitle">
       <button class="close" aria-label="Закрыть" data-icon="x"></button>
-      <div class="art">
+      <div class="art" id="pairArt">
         <div class="tv"><i data-icon="cast"></i></div>
         <div class="mini"><b></b></div>
       </div>
       <h1 id="connectTitle">Подключить телевизор</h1>
-      <p>
+      <div id="devices"></div>
+      <button id="addDevice" class="secondary" hidden>＋ Добавить телевизор</button>
+      <p id="pairHelp">
         Откройте AndroidTvShareServer на ТВ. Отсканируйте QR-код камерой телефона или введите адрес с экрана.
       </p>
       <form id="pair">
@@ -173,13 +176,32 @@
         <p id="problem" role="alert"></p>
         <button class="primary" id="join">Подключить</button>
       </form>
-      <small id="identity"></small>
+      <div id="manage" hidden>
+        <button id="shareDevice" class="primary">Показать QR-код</button>
+        <form id="rename">
+          <label
+            >Имя на этом телефоне<input maxlength="36" id="alias" placeholder="Например, Гостиная"
+          /></label>
+          <button type="submit">Сохранить</button>
+        </form>
+      </div>
       <div id="permissions" hidden>
         <h2>Доступ на телевизоре</h2>
         <p id="access"></p>
+        <p id="adbInfo" hidden>Кнопки работают через локальный ADB.</p>
       </div>
       <button class="secondary" id="helpInstall">Как установить пульт</button>
       <button class="secondary" id="forget" hidden>Забыть телевизор</button>
+    </dialog>
+    <dialog id="qrDialog" aria-labelledby="qrTitle">
+      <button class="close" aria-label="Закрыть" data-icon="x"></button>
+      <h1 id="qrTitle">Подключить телефон</h1>
+      <p id="qrName"></p>
+      <canvas id="qr" aria-label="QR-код для подключения к телевизору"></canvas>
+      <small>Откройте камеру на другом телефоне в этой же сети. В первый раз понадобится интернет.</small>
+      <button id="sendDevice" class="secondary">Поделиться ссылкой</button>
+      <button id="copyDevice" class="secondary">Скопировать ссылку</button>
+      <p id="copyStatus" role="status"></p>
     </dialog>
     <dialog id="setup">
       <button class="close" aria-label="Закрыть" data-icon="x"></button>

@@ -1,4 +1,10 @@
 <resources>
+    <string name="adb_settings">Подключить ADB</string>
+    <string name="adb_disconnect">Отключить ADB</string>
+    <string name="adb_off">Для настоящих кнопок пульта включите локальный ADB. Потребуется подтверждение на ТВ.</string>
+    <string name="adb_pending">Разрешите отладку для этого ключа на телевизоре. Выберите «Всегда разрешать» для работы после перезагрузки.</string>
+    <string name="adb_ready">Кнопки пульта отправляются через локальный ADB.</string>
+    <string name="adb_unavailable">ADB недоступен. Проверьте отладку по сети на порту 5555 и повторите подключение.</string>
     <string name="scan_remote">Пульт на телефоне</string>
     <string name="no_network">Ждём подключения к локальной сети</string>
     <string name="remote_help">Подключитесь к той же сети и отсканируйте код камерой телефона. Для первого запуска нужен интернет.</string>

@@ -27,7 +27,8 @@ internal class TvControls(private val context: Context) {
             put("intents", true)
             put("mediaKeys", true)
             put("mediaSessions", media.hasAccess())
-            put("remoteKeys", RemoteService.connected != null)
+            put("remoteKeys", RemoteService.connected != null || LocalAdb.available())
+            put("adbKeys", LocalAdb.available())
             put("textInput", RemoteService.connected != null)
             put("backgroundLaunch", Build.VERSION.SDK_INT < 29 || Settings.canDrawOverlays(context))
         }
@@ -43,10 +44,16 @@ internal class TvControls(private val context: Context) {
         path.startsWith("/volume") -> volume(path, params)
         path.startsWith("/media") -> media.execute(path, params)
         else -> {
-            val remote = RemoteService.connected ?: denied("accessibility_required")
+            val remote = RemoteService.connected
             when (path) {
-                "/remote/key" -> remote.key(params.string("key"))
-                "/remote/text" -> remote.text(params.string("text"))
+                "/remote/key" -> {
+                    val key = params.string("key")
+                    if (!LocalAdb.send(key)) {
+                        LocalAdb.connect(context, false)
+                        (remote ?: denied("accessibility_required")).key(key)
+                    }
+                }
+                "/remote/text" -> (remote ?: denied("accessibility_required")).text(params.string("text"))
                 else -> invalid("unknown_command")
             }
             null

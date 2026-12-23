@@ -1,3 +1,5 @@
+import { parseAddress, readDevices, remember, remoteUrl } from './devices.mjs'
+import qrcode from './vendor/qrcode.mjs'
 import { parseShare } from './share.mjs'
 import { registerWorker, restoreDraft } from './update.js'
 const $ = (id) => document.getElementById(id)
@@ -7,6 +9,7 @@ function icon(node, name) {
 }
 all('[data-icon]').forEach((node) => icon(node, node.dataset.icon))
 const messages = {
+  adb_key_failed: 'Нет связи с локальным ADB. Повторите нажатие или проверьте подключение на ТВ.',
   accessibility_required: 'На ТВ включите «Пульт и ввод текста» в специальных возможностях.',
   notification_access_required: 'На ТВ откройте «Управление плеером» и разрешите доступ к уведомлениям.',
   no_text_field: 'Сначала выберите поле ввода на телевизоре.',
@@ -20,10 +23,16 @@ const messages = {
   invalid_extra: 'В дополнениях допустимы только строки, числа и логические значения.',
   text_unsupported: 'Поле не поддерживает замену текста.',
 }
-let saved
-try {
-  saved = JSON.parse(localStorage.getItem('tv'))
-} catch {}
+let { items: devices, active: saved } = readDevices()
+const label = (device) => device.alias || device.name
+function persist() {
+  try {
+    localStorage.setItem('televisions', JSON.stringify({ items: devices, active: saved?.id }))
+    localStorage.removeItem('tv')
+  } catch {
+    note('Браузер не смог сохранить список телевизоров')
+  }
+}
 let tv,
   caps = {},
   apps = [],
@@ -32,23 +41,13 @@ let tv,
   toastTimer,
   installing
 let editing = null
-const addressPattern = /^(10\.\d+|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d+\.\d+$/
-function parseAddress(value) {
-  const host = value
-    .trim()
-    .replace(/^http:\/\//i, '')
-    .replace(/\/$/, '')
-    .replace(/:8888$/, '')
-  if (!addressPattern.test(host) || host.split('.').some((n) => Number(n) > 255 || String(Number(n)) !== n))
-    throw Error('Введите локальный IPv4 с экрана ТВ, например 192.168.1.20')
-  return host + ':8888'
-}
 function note(message) {
   clearTimeout(toastTimer)
   $('toast').textContent = message
   $('toast').hidden = false
   toastTimer = setTimeout(() => ($('toast').hidden = true), 4300)
 }
+class ConnectionError extends Error {}
 async function request(host, path, body, method = body === undefined ? 'GET' : 'POST') {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 5200)
@@ -71,7 +70,7 @@ async function request(host, path, body, method = body === undefined ? 'GET' : '
     return data
   } catch (error) {
     if (error instanceof TypeError || error.name === 'AbortError')
-      throw Error(
+      throw new ConnectionError(
         'Нет связи с ТВ. Проверьте адрес, общую сеть Wi-Fi и разрешение браузера на доступ к локальной сети.',
       )
     throw error
@@ -84,10 +83,37 @@ function status(text, online = false) {
   $('status').textContent = text
 }
 function showConnect(problem = '') {
-  $('address').value = pending?.address || saved?.address || ''
+  const adding = !devices.length || !!problem || !!pending
+  $('connectTitle').textContent = devices.length ? 'Мои телевизоры' : 'Подключить телевизор'
+  $('pairArt').hidden = !!devices.length
+  $('pair').hidden = $('pairHelp').hidden = !adding
+  $('addDevice').hidden = adding
+  $('devices').replaceChildren()
+  for (const device of devices) {
+    const b = document.createElement('button')
+    b.className = 'deviceRow'
+    b.setAttribute('aria-pressed', String(device.id === saved?.id))
+    const name = document.createElement('span')
+    name.textContent = label(device)
+    const detail = document.createElement('small')
+    detail.textContent = device.address
+    name.append(detail)
+    const image = document.createElement('i')
+    icon(image, device.id === saved?.id ? 'check' : 'tv-minimal')
+    b.append(image, name)
+    b.onclick = () => {
+      pending = null
+      connect(device.address, device.id)
+    }
+    $('devices').append(b)
+  }
+  $('address').value = pending?.address || (problem ? saved?.address : '') || ''
   $('problem').textContent = problem
-  $('identity').textContent = saved ? saved.name + ' · ' + saved.id : ''
-  $('permissions').hidden = !tv
+  $('manage').hidden = !saved
+  $('join').disabled = false
+  $('alias').value = saved?.alias || ''
+  $('permissions').hidden = !tv || !document.body.classList.contains('online')
+  $('adbInfo').hidden = !caps.adbKeys
   const missing = []
   if (!caps.remoteKeys || !caps.textInput) missing.push('«Пульт и ввод текста»')
   if (!caps.mediaSessions) missing.push('«Управление плеером»')
@@ -96,7 +122,8 @@ function showConnect(problem = '') {
     ? 'Для всех функций включите в приложении на ТВ ' + missing.join(', ') + '.'
     : 'Все разрешения включены.'
   $('forget').hidden = !saved
-  $('join').textContent = saved ? 'Подключиться' : 'Подключить'
+  $('join').textContent = 'Подключить'
+  $('forget').textContent = saved ? 'Забыть «' + label(saved) + '»' : 'Забыть телевизор'
   if (!$('connect').open) $('connect').showModal()
 }
 function reset() {
@@ -106,6 +133,9 @@ function reset() {
   apps = []
   renderApps()
   $('target').length = 2
+  $('target').selectedIndex = 0
+  editing = null
+  $('filter').value = ''
   $('name').textContent = 'Пульт'
   $('volumeValue').textContent = '—'
   $('level').value = 0
@@ -118,6 +148,7 @@ async function connect(address, id) {
   const token = generation
   status('Подключение…')
   $('join').disabled = true
+  const knownDevice = devices.find((item) => item.address === address && item.id === id)
   $('problem').textContent = ''
   try {
     address = parseAddress(address)
@@ -125,29 +156,43 @@ async function connect(address, id) {
       ['health', 'info', 'capabilities'].map((path) => request(address, path)),
     )
     if (token !== generation) return
-    if (health.status !== 'ok' || typeof info.id !== 'string' || !info.id || info.apiVersion !== 1)
+    if (
+      health.status !== 'ok' ||
+      typeof info.id !== 'string' ||
+      !info.id ||
+      info.id.length > 128 ||
+      typeof info.name !== 'string' ||
+      info.apiVersion !== 1
+    )
       throw Error('По этому адресу нет совместимого сервера.')
     if (id && info.id !== id)
       throw Error(
         'По адресу найден другой телевизор. Сканируйте новый QR-код или забудьте прежнее подключение.',
       )
-    tv = saved = { address, id: info.id, name: info.name }
+    devices = remember(devices, { address, id: info.id, name: info.name })
+    tv = saved = devices[0]
     pending = null
-    try {
-      localStorage.setItem('tv', JSON.stringify(tv))
-    } catch {}
+    persist()
     caps = features
-    $('name').textContent = tv.name
+    $('name').textContent = label(tv)
     status('Подключено', true)
     $('connect').close()
     await Promise.all([loadApps(), poll()])
   } catch (err) {
     if (token === generation) {
-      status('Нет подключения')
-      showConnect(err.message)
+      if (knownDevice && !pending && err instanceof ConnectionError) {
+        tv = saved = knownDevice
+        persist()
+        $('name').textContent = label(tv)
+        status('Нет связи')
+        $('connect').close()
+      } else {
+        status('Нет подключения')
+        showConnect(err.message)
+      }
     }
   } finally {
-    $('join').disabled = false
+    if (token === generation) $('join').disabled = false
   }
 }
 $('device').onclick = () => showConnect()
@@ -161,14 +206,65 @@ $('pair').onsubmit = (e) => {
     $('problem').textContent = err.message
     return
   }
-  const known = pending?.address === address ? pending : saved
+  const known = pending?.address === address ? pending : devices.find((t) => t.address === address)
   connect(address, known?.address === address ? known.id : null)
 }
-$('forget').onclick = () => {
-  saved = pending = null
-  localStorage.removeItem('tv')
-  reset()
+$('addDevice').onclick = () => {
+  $('addDevice').hidden = true
+  $('pair').hidden = $('pairHelp').hidden = false
+  $('address').value = ''
+  $('address').focus()
+}
+$('rename').onsubmit = (e) => {
+  e.preventDefault()
+  saved.alias = $('alias').value.trim()
+  if (tv) $('name').textContent = label(tv)
+  persist()
   showConnect()
+}
+$('forget').onclick = () => {
+  devices = devices.filter((t) => t.id !== saved.id)
+  saved = devices[0] || null
+  pending = null
+  persist()
+  reset()
+  if (saved) connect(saved.address, saved.id)
+  else showConnect()
+}
+let sharedUrl
+$('shareDevice').onclick = () => {
+  sharedUrl = remoteUrl(location.origin, saved)
+  const code = qrcode(0, 'M')
+  code.addData(sharedUrl)
+  code.make()
+  const canvas = $('qr')
+  canvas.width = canvas.height = (code.getModuleCount() + 8) * 10
+  const ctx = canvas.getContext('2d')
+  ctx.fillStyle = 'white'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.fillStyle = 'black'
+  for (let y = 0; y < code.getModuleCount(); y++)
+    for (let x = 0; x < code.getModuleCount(); x++)
+      if (code.isDark(y, x)) ctx.fillRect((x + 4) * 10, (y + 4) * 10, 10, 10)
+  $('qrName').textContent = label(saved) + ' · ' + saved.address
+  $('copyStatus').textContent = ''
+  $('sendDevice').hidden = !navigator.share
+  $('qrDialog').showModal()
+}
+$('copyDevice').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(sharedUrl)
+    $('copyStatus').textContent = 'Ссылка скопирована'
+  } catch {
+    $('copyStatus').textContent = sharedUrl
+  }
+}
+$('sendDevice').onclick = async () => {
+  try {
+    await navigator.share({ title: label(saved), url: sharedUrl })
+  } catch (e) {
+    if (e.name !== 'AbortError') $('copyStatus').textContent = sharedUrl
+  }
 }
 all('.close').forEach((button) => (button.onclick = () => button.closest('dialog').close()))
 function fromLink() {
@@ -220,10 +316,10 @@ function renderMedia(m) {
     $('duration').textContent = time(m.durationMs)
   }
 }
-let polling = false
+let polling = null
 async function poll() {
-  if (!tv || polling || document.hidden) return
-  polling = true
+  if (!tv || polling === tv || document.hidden) return
+  polling = tv
   const target = tv
   try {
     const [info, features] = await Promise.all(
@@ -241,13 +337,14 @@ async function poll() {
       caps.mediaSessions ? request(target.address, 'media') : {},
     ])
     if (target !== tv) return
+    if (!document.body.classList.contains('online')) loadApps()
     renderVolume(volume)
     renderMedia(media)
     status('Подключено', true)
   } catch {
     if (tv === target) status('Нет связи')
   } finally {
-    polling = false
+    if (polling === target) polling = null
   }
 }
 async function command(path, body = {}, method = 'POST') {
@@ -466,6 +563,7 @@ if ('serviceWorker' in navigator) {
 } else $('offline').textContent = 'Этот браузер не поддерживает офлайн-режим.'
 setInterval(poll, 3500)
 document.addEventListener('visibilitychange', poll)
+window.addEventListener('online', poll)
 fromLink()
 restoreDraft()
 renderRoute()
