@@ -34,21 +34,18 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        binding.adbRow.isVisible = LocalAdb.supported
-        if (LocalAdb.supported) {
-            LocalAdb.state.observe(this) { state ->
-                binding.adbSettings.isEnabled = state != LocalAdb.State.CONNECTING
-                binding.adbSettings.setText(if (state == LocalAdb.State.READY) R.string.adb_disconnect else R.string.adb_settings)
-                binding.adbStatus.setText(when (state) {
-                    LocalAdb.State.OFF -> R.string.adb_off
-                    LocalAdb.State.CONNECTING -> R.string.adb_pending
-                    LocalAdb.State.READY -> R.string.adb_ready
-                    else -> R.string.adb_unavailable
-                })
-            }
-            binding.adbSettings.setOnClickListener {
-                if (LocalAdb.available()) LocalAdb.disable(this) else LocalAdb.enable(this)
-            }
+        LocalAdb.state.observe(this) { state ->
+            binding.adbSettings.isEnabled = state != LocalAdb.State.CONNECTING
+            binding.adbSettings.setText(if (state == LocalAdb.State.READY) R.string.adb_disconnect else R.string.adb_settings)
+            binding.adbStatus.setText(when (state) {
+                LocalAdb.State.OFF -> R.string.adb_off
+                LocalAdb.State.CONNECTING -> R.string.adb_pending
+                LocalAdb.State.READY -> R.string.adb_ready
+                else -> R.string.adb_unavailable
+            })
+        }
+        binding.adbSettings.setOnClickListener {
+            if (LocalAdb.available()) LocalAdb.disable(this) else LocalAdb.enable(this)
         }
         binding.backgroundSettings.setOnClickListener {
             openSettings(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:$packageName".toUri()))

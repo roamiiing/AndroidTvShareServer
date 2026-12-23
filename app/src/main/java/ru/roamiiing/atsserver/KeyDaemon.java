@@ -10,13 +10,20 @@ import java.io.EOFException;
 import java.io.IOException;
 import java.lang.reflect.Method;
 
-/** Runs under app_process on older TVs. Only the owning ADB stream can send commands. */
+/** Runs under app_process on TVs with local ADB enabled. Only the owning ADB stream can send commands. */
 public final class KeyDaemon {
     private final Object manager;
     private final Method inject;
 
     private KeyDaemon() throws Exception {
-        Class<?> type = Class.forName("android.hardware.input.InputManager");
+        // Newer Android versions require a Context for InputManager. The shell
+        // process has none, so use the global service when it is available.
+        Class<?> type;
+        try {
+            type = Class.forName("android.hardware.input.InputManagerGlobal");
+        } catch (ClassNotFoundException legacy) {
+            type = Class.forName("android.hardware.input.InputManager");
+        }
         manager = type.getMethod("getInstance").invoke(null);
         inject = type.getMethod("injectInputEvent", InputEvent.class, int.class);
     }

@@ -34,6 +34,9 @@ class ControlsTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             val instrumentation = InstrumentationRegistry.getInstrumentation()
             instrumentation.waitForIdleSync()
+            scenario.onActivity { activity ->
+                assertTrue(activity.findViewById<android.view.View>(R.id.adb_settings).isShown)
+            }
             var caps = request("capabilities", 200)
             if (InstrumentationRegistry.getArguments().getString("requireControls") == "true") {
                 val deadline = android.os.SystemClock.elapsedRealtime() + 12000

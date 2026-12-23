@@ -1,7 +1,6 @@
 package ru.roamiiing.atsserver
 
 import android.content.Context
-import android.os.Build
 import android.util.Base64
 import android.util.Log
 import android.view.ViewConfiguration
@@ -20,7 +19,6 @@ import java.util.concurrent.TimeUnit
 internal object LocalAdb {
     enum class State { OFF, CONNECTING, READY, UNAVAILABLE }
     val state = MutableLiveData(State.OFF)
-    val supported get() = Build.VERSION.SDK_INT < 33
     private val worker = Executors.newSingleThreadExecutor()
     private val watchdog = Executors.newSingleThreadScheduledExecutor()
     @Volatile private var enabled = false
@@ -55,13 +53,11 @@ internal object LocalAdb {
     }
 
     fun restore(context: Context) {
-        if (!supported) return
         enabled = context.noBackupFilesDir.resolve("local-adb-enabled").exists()
         if (enabled) connect(context, false)
     }
 
     fun enable(context: Context) {
-        if (!supported) return
         context.noBackupFilesDir.resolve("local-adb-enabled").createNewFile()
         enabled = true
         connect(context, true)
@@ -73,7 +69,7 @@ internal object LocalAdb {
         state.value = State.OFF
     }
 
-    fun available() = supported && enabled && ready && channel?.isClosed == false
+    fun available() = enabled && ready && channel?.isClosed == false
 
     fun stop() {
         enabled = false
@@ -83,7 +79,7 @@ internal object LocalAdb {
 
     @Synchronized
     fun connect(context: Context, prompt: Boolean) {
-        if (!supported || !enabled || connecting || available()) return
+        if (!enabled || connecting || available()) return
         val app = context.applicationContext
         connecting = true
         if (prompt) state.postValue(State.CONNECTING)
