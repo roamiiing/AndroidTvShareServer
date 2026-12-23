@@ -1,3 +1,4 @@
+import { bindKeys } from './keys.js'
 import { parseAddress, readDevices, remember, remoteUrl } from './devices.mjs'
 import qrcode from './vendor/qrcode.mjs'
 import { parseShare } from './share.mjs'
@@ -9,6 +10,7 @@ function icon(node, name) {
 }
 all('[data-icon]').forEach((node) => icon(node, node.dataset.icon))
 const messages = {
+  hold_unavailable: 'Удержание недоступно. Проверьте локальный ADB на ТВ.',
   adb_key_failed: 'Нет связи с локальным ADB. Повторите нажатие или проверьте подключение на ТВ.',
   accessibility_required: 'На ТВ включите «Пульт и ввод текста» в специальных возможностях.',
   notification_access_required: 'На ТВ откройте «Управление плеером» и разрешите доступ к уведомлениям.',
@@ -127,6 +129,7 @@ function showConnect(problem = '') {
   if (!$('connect').open) $('connect').showModal()
 }
 function reset() {
+  keys.cancel()
   generation++
   tv = null
   caps = {}
@@ -369,7 +372,13 @@ async function command(path, body = {}, method = 'POST') {
     return false
   }
 }
-all('[data-key]').forEach((b) => (b.onclick = () => command('remote/key', { key: b.dataset.key })))
+const keys = bindKeys({
+  buttons: all('[data-key]'),
+  target: () => (caps.keyHold && document.body.classList.contains('online') ? tv : null),
+  send: (device, body) => request(device.address, 'remote/key', body),
+  tap: (key) => command('remote/key', { key }),
+  report: note,
+})
 all('[data-command]').forEach((b) => (b.onclick = () => command(b.dataset.command)))
 for (const id of ['level', 'seek']) {
   const slider = $(id)
@@ -512,6 +521,7 @@ $('intent').onsubmit = async (e) => {
 all('[data-page]').forEach(
   (button) =>
     (button.onclick = () => {
+      keys.cancel()
       all('main section').forEach((section) => (section.hidden = section.id !== button.dataset.page))
       all('[data-page]').forEach((b) => b.removeAttribute('aria-current'))
       button.setAttribute('aria-current', 'page')
@@ -523,17 +533,24 @@ document.addEventListener('keydown', (e) => {
   if (
     $('remote').hidden ||
     document.querySelector('dialog[open]') ||
-    e.target.matches('input,button,textarea,select')
+    e.target.matches('input,textarea,select') ||
+    (e.target.matches('button') && !e.key.startsWith('Arrow') && !e.target.dataset.key)
   )
     return
-  const key = { ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT', Enter: 'CENTER' }[
-    e.key
-  ]
+  const key = {
+    ArrowUp: 'DPAD_UP',
+    ArrowDown: 'DPAD_DOWN',
+    ArrowLeft: 'DPAD_LEFT',
+    ArrowRight: 'DPAD_RIGHT',
+    Enter: e.target.dataset.key || 'DPAD_CENTER',
+    ' ': e.target.dataset.key,
+  }[e.key]
   if (key) {
     e.preventDefault()
-    command('remote/key', { key: 'DPAD_' + key })
+    keys.keydown(key, e)
   }
 })
+document.addEventListener('keyup', keys.keyup)
 $('install').onclick = $('helpInstall').onclick = () => $('setup').showModal()
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault()

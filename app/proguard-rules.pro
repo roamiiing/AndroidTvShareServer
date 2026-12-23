@@ -19,3 +19,5 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+# Запускается через app_process по имени класса из APK.
+-keep class ru.roamiiing.atsserver.KeyDaemon { public static void main(java.lang.String[]); }

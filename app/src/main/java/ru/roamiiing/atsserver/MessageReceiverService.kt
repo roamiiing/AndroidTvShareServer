@@ -167,6 +167,7 @@ class MessageReceiverService : Service() {
         lan.stop()
         unregister()
         server?.stop()
+        LocalAdb.stop()
         super.onDestroy()
     }
 }

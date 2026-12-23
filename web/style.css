@@ -1012,3 +1012,12 @@ dialog .close:focus-visible {
     gap: 6px;
   }
 }
+
+[data-key] {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+[data-key].held {
+  transform: scale(0.94);
+  background-color: var(--key);
+}

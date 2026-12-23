@@ -6,6 +6,7 @@ process.chdir(fileURLToPath(new URL('.', import.meta.url)))
 const files = [
   'index.html',
   'app.js',
+  'keys.js',
   'update.js',
   'devices.mjs',
   'vendor/qrcode.mjs',

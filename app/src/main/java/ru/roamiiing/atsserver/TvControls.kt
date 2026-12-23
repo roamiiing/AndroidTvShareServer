@@ -29,6 +29,7 @@ internal class TvControls(private val context: Context) {
             put("mediaSessions", media.hasAccess())
             put("remoteKeys", RemoteService.connected != null || LocalAdb.available())
             put("adbKeys", LocalAdb.available())
+            put("keyHold", LocalAdb.available())
             put("textInput", RemoteService.connected != null)
             put("backgroundLaunch", Build.VERSION.SDK_INT < 29 || Settings.canDrawOverlays(context))
         }
@@ -47,10 +48,11 @@ internal class TvControls(private val context: Context) {
             val remote = RemoteService.connected
             when (path) {
                 "/remote/key" -> {
-                    val key = params.string("key")
+                    val key = KeyCommand.parse(params)
                     if (!LocalAdb.send(key)) {
                         LocalAdb.connect(context, false)
-                        (remote ?: denied("accessibility_required")).key(key)
+                        if (key.action != KeySession.TAP) unavailable("hold_unavailable")
+                        (remote ?: denied("accessibility_required")).key(key.key)
                     }
                 }
                 "/remote/text" -> (remote ?: denied("accessibility_required")).text(params.string("text"))
